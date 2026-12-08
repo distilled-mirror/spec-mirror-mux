@@ -8539,7 +8539,7 @@
       "post": {
         "operationId": "create-directive",
         "summary": "Create a directive",
-        "description": "Creates a new directive that defines which Robots workflows should run against Mux assets, and under what resource conditions.",
+        "description": "Creates a new directive that defines which Robots workflows should run against Mux assets, and under what resource conditions. Automation is optional and disabled by default. When enabled, automation starts this Directive for eligible new assets when they become ready. Enabling automation does not scan or backfill the existing asset library. Allow up to one minute for automation changes to take effect. Disabling automation preserves its conditions. Runs already started continue and use billable Robots units at the normal workflow rates. Manual starts and explicit asset attachments are independent of these conditions.",
         "tags": [
           "Directives"
         ],
@@ -8634,7 +8634,7 @@
       "get": {
         "operationId": "list-directives",
         "summary": "List directives",
-        "description": "Returns active v0 and v1 directive summaries, newest first. Follow each self link to retrieve the owning-version configuration.",
+        "description": "Returns active v0 and v1 Directive summaries, newest first. Entries include automation settings for v1 Directives and null for v0 Directives. Follow each self link to retrieve the configuration through its owning API version.",
         "tags": [
           "Directives"
         ],
@@ -8831,10 +8831,198 @@
           }
         ]
       },
+      "patch": {
+        "operationId": "update-directive",
+        "summary": "Update a directive",
+        "description": "Update a v1 Directive name and/or automation atomically. Omitted fields are preserved, including omitted fields inside automation. Conditions are replaced as a complete expression; null clears them. Only name and automation are editable; subject, resources and bindings cannot be edited. Empty update objects are successful no-ops. Returns the complete Directive. When enabled, automation starts this Directive for eligible new assets when they become ready. Enabling automation does not scan or backfill the existing asset library. Allow up to one minute for automation changes to take effect. Disabling automation preserves its conditions. Runs already started continue and use billable Robots units at the normal workflow rates. Manual starts and explicit asset attachments are independent of these conditions.",
+        "tags": [
+          "Directives"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Directive ID returned by directive creation or listing (drv_...)."
+            },
+            "required": true,
+            "description": "Directive ID returned by directive creation or listing (drv_...).",
+            "name": "DIRECTIVE_ID",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "description": "Directive changes",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DirectiveUpdate"
+              },
+              "examples": {
+                "rename": {
+                  "summary": "Rename without changing automation",
+                  "value": {
+                    "name": "Tutorial processing"
+                  }
+                },
+                "enable": {
+                  "summary": "Enable automation with nested conditions",
+                  "value": {
+                    "automation": {
+                      "enabled": true,
+                      "conditions": {
+                        "or": [
+                          {
+                            "and": [
+                              {
+                                "field": "duration",
+                                "operator": "greater_than_or_equal",
+                                "value": 600
+                              },
+                              {
+                                "field": "meta.creator_id",
+                                "operator": "in",
+                                "value": [
+                                  "creator_123",
+                                  "creator_456"
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "field": "meta.title",
+                            "operator": "contains",
+                            "value": "Tutorial"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "replaceConditions": {
+                  "summary": "Replace conditions without changing enabled state",
+                  "value": {
+                    "automation": {
+                      "conditions": {
+                        "field": "duration",
+                        "operator": "greater_than_or_equal",
+                        "value": 600
+                      }
+                    }
+                  }
+                },
+                "allNewAssets": {
+                  "summary": "Clear conditions without changing enabled state",
+                  "value": {
+                    "automation": {
+                      "conditions": null
+                    }
+                  }
+                },
+                "pause": {
+                  "summary": "Disable automation and preserve conditions",
+                  "value": {
+                    "automation": {
+                      "enabled": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Directive updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectiveResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed or missing JSON request body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Mux credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access token lacks robots:write (insufficient_scope), or Robots access is inactive or suspended. For insufficient_scope, use credentials with the required permission. If using an API access token, create a replacement token with that permission. Enabling Robots for an organization does not grant token permissions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": {
+                    "type": "insufficient_scope",
+                    "messages": [
+                      "This operation requires robots:write.",
+                      "Use an access token that includes robots:write."
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Directive not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid directive update or request parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "https://api.mux.com"
+          }
+        ]
+      },
       "delete": {
         "operationId": "delete-directive",
         "summary": "Delete a directive",
-        "description": "Deletes a directive. After this call, subsequent GET and LIST requests will no longer return it and new directive runs cannot be triggered for it. In-flight runs that have already read the directive config continue to completion.",
+        "description": "Deletes a directive. After this call, subsequent GET and LIST requests will no longer return it and new directive runs cannot be triggered for it. In-flight runs that have already read the directive config continue to completion. Deleting a Directive stops future automatic starts. Runs already started continue and use billable Robots units.",
         "tags": [
           "Directives"
         ],
@@ -9158,6 +9346,16 @@
           },
           "500": {
             "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A required service was temporarily unavailable. Try again shortly.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9688,6 +9886,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "A required service was temporarily unavailable. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "servers": [
@@ -10008,6 +10216,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "A required service was temporarily unavailable. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "servers": [
@@ -10104,7 +10322,8 @@
                           "answer": "A close-up showcase of luxury wristwatches arranged on a wooden display.",
                           "confidence": 0.86,
                           "reasoning": "Visual evidence shows several wristwatches displayed against a wooden backdrop with no other competing subjects.",
-                          "skipped": false
+                          "skipped": false,
+                          "timestamp": 42.5
                         }
                       ]
                     }
@@ -10329,6 +10548,16 @@
           },
           "500": {
             "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A required service was temporarily unavailable. Try again shortly.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10604,6 +10833,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "A required service was temporarily unavailable. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "servers": [
@@ -10863,6 +11102,16 @@
           },
           "500": {
             "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A required service was temporarily unavailable. Try again shortly.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11143,6 +11392,16 @@
           },
           "500": {
             "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A required service was temporarily unavailable. Try again shortly.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11475,6 +11734,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "A required service was temporarily unavailable. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "servers": [
@@ -11762,6 +12031,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "A required service was temporarily unavailable. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "servers": [
@@ -12034,6 +12313,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "A required service was temporarily unavailable. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "servers": [
@@ -12289,6 +12578,16 @@
           },
           "500": {
             "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A required service was temporarily unavailable. Try again shortly.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12607,6 +12906,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "A required service was temporarily unavailable. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "servers": [
@@ -12888,6 +13197,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "A required service was temporarily unavailable. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "servers": [
@@ -13152,6 +13471,16 @@
           },
           "500": {
             "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A required service was temporarily unavailable. Try again shortly.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13881,6 +14210,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "A required service was temporarily unavailable. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseV0"
+                }
+              }
+            }
           }
         },
         "servers": [
@@ -14376,6 +14715,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "A required service was temporarily unavailable. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseV0"
+                }
+              }
+            }
           }
         },
         "servers": [
@@ -14682,6 +15031,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "A required service was temporarily unavailable. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseV0"
+                }
+              }
+            }
           }
         },
         "servers": [
@@ -14780,7 +15139,8 @@
                           "answer": "A close-up showcase of luxury wristwatches arranged on a wooden display.",
                           "confidence": 0.86,
                           "reasoning": "Visual evidence shows several wristwatches displayed against a wooden backdrop with no other competing subjects.",
-                          "skipped": false
+                          "skipped": false,
+                          "timestamp": 42.5
                         }
                       ]
                     }
@@ -14989,6 +15349,16 @@
           },
           "500": {
             "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseV0"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A required service was temporarily unavailable. Try again shortly.",
             "content": {
               "application/json": {
                 "schema": {
@@ -15264,6 +15634,16 @@
           },
           "500": {
             "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseV0"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A required service was temporarily unavailable. Try again shortly.",
             "content": {
               "application/json": {
                 "schema": {
@@ -15559,6 +15939,16 @@
           },
           "500": {
             "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseV0"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A required service was temporarily unavailable. Try again shortly.",
             "content": {
               "application/json": {
                 "schema": {
@@ -15875,6 +16265,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "A required service was temporarily unavailable. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseV0"
+                }
+              }
+            }
           }
         },
         "servers": [
@@ -16139,6 +16539,16 @@
           },
           "500": {
             "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseV0"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A required service was temporarily unavailable. Try again shortly.",
             "content": {
               "application/json": {
                 "schema": {
@@ -16470,6 +16880,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "A required service was temporarily unavailable. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseV0"
+                }
+              }
+            }
           }
         },
         "servers": [
@@ -16743,6 +17163,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "A required service was temporarily unavailable. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseV0"
+                }
+              }
+            }
           }
         },
         "servers": [
@@ -16995,6 +17425,16 @@
           },
           "500": {
             "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseV0"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A required service was temporarily unavailable. Try again shortly.",
             "content": {
               "application/json": {
                 "schema": {
@@ -17261,6 +17701,16 @@
           },
           "500": {
             "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseV0"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A required service was temporarily unavailable. Try again shortly.",
             "content": {
               "application/json": {
                 "schema": {
@@ -17559,6 +18009,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "A required service was temporarily unavailable. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseV0"
+                }
+              }
+            }
           }
         },
         "servers": [
@@ -17825,6 +18285,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "A required service was temporarily unavailable. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseV0"
+                }
+              }
+            }
           }
         },
         "servers": [
@@ -18063,6 +18533,16 @@
           },
           "500": {
             "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseV0"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A required service was temporarily unavailable. Try again shortly.",
             "content": {
               "application/json": {
                 "schema": {
@@ -25632,6 +26112,11 @@
                 "skipped": {
                   "type": "boolean",
                   "description": "Whether the question was skipped due to irrelevance to the video content."
+                },
+                "timestamp": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Seconds from the start of the asset to the moment that supports the answer. Omitted when the question is skipped or when no single moment supports the answer."
                 }
               },
               "required": [
@@ -25670,7 +26155,8 @@
               "answer": "A close-up showcase of luxury wristwatches arranged on a wooden display.",
               "confidence": 0.86,
               "reasoning": "Visual evidence shows several wristwatches displayed against a wooden backdrop with no other competing subjects.",
-              "skipped": false
+              "skipped": false,
+              "timestamp": 42.5
             }
           ]
         },
@@ -26021,42 +26507,54 @@
         ]
       },
       "Directive": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/DirectiveConfig"
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "Human-readable directive name."
           },
-          {
-            "type": "object",
-            "properties": {
-              "resources": {
-                "$ref": "#/components/schemas/DirectiveResources"
-              },
-              "id": {
-                "type": "string",
-                "description": "Opaque directive identifier (drv_...)."
-              },
-              "_links": {
-                "$ref": "#/components/schemas/DirectiveLinks"
-              },
-              "created_at": {
-                "type": "integer",
-                "minimum": 0,
-                "description": "Creation Unix timestamp in seconds."
-              },
-              "updated_at": {
-                "type": "integer",
-                "minimum": 0,
-                "description": "Last update Unix timestamp in seconds."
-              }
-            },
-            "required": [
-              "resources",
-              "id",
-              "_links",
-              "created_at",
-              "updated_at"
-            ]
+          "subject": {
+            "$ref": "#/components/schemas/DirectiveSubject"
+          },
+          "resources": {
+            "$ref": "#/components/schemas/DirectiveResources"
+          },
+          "bindings": {
+            "$ref": "#/components/schemas/DirectiveBindings"
+          },
+          "automation": {
+            "$ref": "#/components/schemas/DirectiveAutomation"
+          },
+          "id": {
+            "type": "string",
+            "description": "Opaque directive identifier (drv_...)."
+          },
+          "_links": {
+            "$ref": "#/components/schemas/DirectiveLinks"
+          },
+          "created_at": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Creation Unix timestamp in seconds."
+          },
+          "updated_at": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Last update Unix timestamp in seconds."
           }
+        },
+        "required": [
+          "name",
+          "subject",
+          "bindings",
+          "automation",
+          "id",
+          "resources",
+          "_links",
+          "created_at",
+          "updated_at"
         ],
         "example": {
           "name": "Moderate new assets",
@@ -26074,6 +26572,10 @@
               }
             }
           ],
+          "automation": {
+            "enabled": false,
+            "conditions": null
+          },
           "id": "drv_example123",
           "resources": [],
           "_links": {
@@ -26084,6 +26586,86 @@
           "created_at": 1700000000,
           "updated_at": 1700000000
         }
+      },
+      "DirectiveAutomation": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether automation is enabled for this Directive."
+          },
+          "conditions": {
+            "$ref": "#/components/schemas/DirectiveNullableCondition"
+          }
+        },
+        "required": [
+          "enabled",
+          "conditions"
+        ],
+        "description": "When enabled, automation starts this Directive for eligible new assets when they become ready. Enabling automation does not scan or backfill the existing asset library. Allow up to one minute for automation changes to take effect. Disabling automation preserves its conditions. Runs already started continue and use billable Robots units at the normal workflow rates. Manual starts and explicit asset attachments are independent of these conditions.",
+        "example": {
+          "enabled": true,
+          "conditions": {
+            "or": [
+              {
+                "and": [
+                  {
+                    "field": "duration",
+                    "operator": "greater_than_or_equal",
+                    "value": 600
+                  },
+                  {
+                    "field": "meta.creator_id",
+                    "operator": "in",
+                    "value": [
+                      "creator_123",
+                      "creator_456"
+                    ]
+                  }
+                ]
+              },
+              {
+                "field": "meta.title",
+                "operator": "contains",
+                "value": "Tutorial"
+              }
+            ]
+          }
+        }
+      },
+      "DirectiveAutomationCreate": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether automation is enabled for this Directive."
+          },
+          "conditions": {
+            "$ref": "#/components/schemas/DirectiveNullableCondition"
+          }
+        },
+        "description": "Optional automation settings for a v1 Directive. Omitted settings default to enabled=false and conditions=null. Null conditions select all eligible new assets when automation is enabled."
+      },
+      "DirectiveAutomationPatch": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether automation is enabled for this Directive."
+          },
+          "conditions": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DirectiveNullableCondition"
+              },
+              {
+                "description": "Omit to preserve, null to clear, or supply the complete replacement condition tree. Disabling preserves saved conditions."
+              }
+            ]
+          }
+        },
+        "description": "Partial automation settings. Omit enabled or conditions to preserve the corresponding saved value. A supplied condition object replaces the entire expression; null clears filtering and selects all eligible new assets. Disabling preserves the saved conditions."
       },
       "DirectiveBinding": {
         "oneOf": [
@@ -26154,6 +26736,59 @@
         "minItems": 1,
         "maxItems": 150
       },
+      "DirectiveCondition": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/DirectiveNumberPredicate"
+          },
+          {
+            "$ref": "#/components/schemas/DirectiveStringPredicate"
+          },
+          {
+            "$ref": "#/components/schemas/DirectiveConditionAnd"
+          },
+          {
+            "$ref": "#/components/schemas/DirectiveConditionOr"
+          }
+        ],
+        "description": "One predicate {field, operator, value}, an AND group {and: [...]}, or an OR group {or: [...]}. AND requires every child to match; OR requires at least one. Groups may nest up to three logical levels and contain at most 25 predicates across the complete expression."
+      },
+      "DirectiveConditionAnd": {
+        "type": "object",
+        "properties": {
+          "and": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DirectiveCondition"
+            },
+            "minItems": 1,
+            "maxItems": 25,
+            "description": "Matches when every child condition matches."
+          }
+        },
+        "required": [
+          "and"
+        ],
+        "x-stainless-variantName": "and_group"
+      },
+      "DirectiveConditionOr": {
+        "type": "object",
+        "properties": {
+          "or": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DirectiveCondition"
+            },
+            "minItems": 1,
+            "maxItems": 25,
+            "description": "Matches when at least one child condition matches."
+          }
+        },
+        "required": [
+          "or"
+        ],
+        "x-stainless-variantName": "or_group"
+      },
       "DirectiveConfig": {
         "type": "object",
         "properties": {
@@ -26178,6 +26813,9 @@
           },
           "bindings": {
             "$ref": "#/components/schemas/DirectiveBindings"
+          },
+          "automation": {
+            "$ref": "#/components/schemas/DirectiveAutomationCreate"
           }
         },
         "required": [
@@ -26385,6 +27023,62 @@
         ],
         "title": "DirectiveNodeWaitingForSourceBindings"
       },
+      "DirectiveNullableCondition": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/DirectiveCondition"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Null selects all eligible new assets. Otherwise, supply one predicate {field, operator, value}, an AND group {and: [...]}, or an OR group {or: [...]}. AND requires every child to match; OR requires at least one. Groups may nest up to three logical levels and contain at most 25 predicates across the complete expression. Membership lists contain 1–50 values. Missing or inapplicable asset fields, including unknown frame rate, fail every comparison, including not_equals and not_in."
+      },
+      "DirectiveNumberPredicate": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "Numeric asset field: duration (seconds, including fractional seconds) or max_stored_frame_rate (frames per second)."
+          },
+          "operator": {
+            "type": "string",
+            "description": "One of equals, not_equals, greater_than, greater_than_or_equal, less_than, less_than_or_equal, in, not_in. in and not_in take a list of 1–50 values; every other operator takes a single value. Missing or inapplicable asset fields, including unknown frame rate, fail every comparison, including not_equals and not_in."
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "x-stainless-variantName": "number"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "minItems": 1,
+                "maxItems": 50,
+                "x-stainless-variantName": "numbers"
+              }
+            ],
+            "description": "Finite nonnegative number, or a list of them for in and not_in. Values are compared without rounding or unit conversion."
+          }
+        },
+        "required": [
+          "field",
+          "operator",
+          "value"
+        ],
+        "x-stainless-variantName": "number_predicate",
+        "description": "Compares a numeric asset field. Unsupported field and operator combinations are rejected with 422.",
+        "example": {
+          "field": "duration",
+          "operator": "greater_than_or_equal",
+          "value": 600
+        }
+      },
       "DirectiveResource": {
         "oneOf": [
           {
@@ -26435,6 +27129,17 @@
             "type": "string",
             "description": "Bare Mux asset ID targeted by the run."
           },
+          "trigger_source": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DirectiveRunTriggerSource"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What started the run. Null means historical or unknown."
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -26468,15 +27173,18 @@
           "id",
           "directive_id",
           "subject_id",
+          "trigger_source",
           "status",
           "node_states",
           "started_at",
           "completed_at"
         ],
+        "description": "A Directive execution for one asset. An in-progress run prevents another run of the same Directive on the same asset. This does not guarantee exactly-once execution: a later start after the previous run finishes can create another run.",
         "example": {
           "id": "drvrun_example",
           "directive_id": "drv_example",
           "subject_id": "asset_example",
+          "trigger_source": "automation",
           "status": "pending",
           "node_states": [],
           "started_at": 1746403300,
@@ -26512,6 +27220,15 @@
         "required": [
           "data"
         ]
+      },
+      "DirectiveRunTriggerSource": {
+        "type": "string",
+        "enum": [
+          "manual",
+          "attachment",
+          "automation"
+        ],
+        "description": "Server-managed run origin: manual for an API start, attachment for an explicit asset attachment, or automation for automatic asset selection. Attachment takes precedence when the same event also matches automation. An existing run retains its origin."
       },
       "DirectiveSelfLink": {
         "type": "object",
@@ -26807,6 +27524,53 @@
         ],
         "description": "Wait for the declared producer binding and its resource."
       },
+      "DirectiveStringPredicate": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "Text asset field: meta.title, meta.creator_id, meta.external_id, passthrough, ingest_type, resolution_tier or aspect_ratio."
+          },
+          "operator": {
+            "type": "string",
+            "description": "One of equals, not_equals, contains, in, not_in. contains applies to the text fields only. in and not_in take a list of 1–50 values; every other operator takes a single value. Missing or inapplicable asset fields, including unknown frame rate, fail every comparison, including not_equals and not_in."
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024,
+                "x-stainless-variantName": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024
+                },
+                "minItems": 1,
+                "maxItems": 50,
+                "x-stainless-variantName": "strings"
+              }
+            ],
+            "description": "String, or a list of them for in and not_in. Text fields compare literal, case-sensitive strings of 1–1024 characters with whitespace preserved and no Unicode normalization. ingest_type takes on_demand_url, on_demand_direct_upload, on_demand_clip. resolution_tier takes 720p, 1080p, 1440p, 2160p, audio-only. aspect_ratio takes a positive integer width:height, each component at most 4294967295, normalized by greatest common divisor (32:18 becomes 16:9)."
+          }
+        },
+        "required": [
+          "field",
+          "operator",
+          "value"
+        ],
+        "x-stainless-variantName": "string_predicate",
+        "description": "Compares a text, ingest type, resolution tier or aspect ratio asset field. Unsupported field and operator combinations are rejected with 422.",
+        "example": {
+          "field": "meta.title",
+          "operator": "contains",
+          "value": "Tutorial"
+        }
+      },
       "DirectiveSubject": {
         "type": "object",
         "properties": {
@@ -26847,11 +27611,23 @@
           },
           "_links": {
             "$ref": "#/components/schemas/DirectiveLinks"
+          },
+          "automation": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DirectiveAutomation"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Automation settings for a v1 Directive; null for a v0 Directive."
           }
         },
         "required": [
           "id",
           "name",
+          "automation",
           "created_at",
           "updated_at",
           "_links"
@@ -26860,6 +27636,10 @@
         "example": {
           "id": "drv_example123",
           "name": "Moderate new assets",
+          "automation": {
+            "enabled": false,
+            "conditions": null
+          },
           "created_at": 1700000000,
           "updated_at": 1700000000,
           "_links": {
@@ -26915,6 +27695,27 @@
           "language_code": "en",
           "source": {
             "via": "external"
+          }
+        }
+      },
+      "DirectiveUpdate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "Human-readable directive name."
+          },
+          "automation": {
+            "$ref": "#/components/schemas/DirectiveAutomationPatch"
+          }
+        },
+        "description": "Update a v1 Directive name and/or automation atomically. Omitted fields are preserved, including omitted fields inside automation. Conditions are replaced as a complete expression; null clears them. Only name and automation are editable; subject, resources and bindings cannot be edited. Empty update objects are successful no-ops. Returns the complete Directive.",
+        "example": {
+          "name": "Tutorial processing",
+          "automation": {
+            "enabled": true
           }
         }
       },
@@ -27339,6 +28140,10 @@
               "type": "string"
             },
             "description": "Individual error messages describing what went wrong."
+          },
+          "retryable": {
+            "type": "boolean",
+            "description": "Whether sending the same request again, unchanged, may succeed. Absent when not stated."
           }
         },
         "required": [
@@ -29578,14 +30383,24 @@
             "description": "Unique job identifier."
           },
           "workflow": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/WorkflowName"
-              },
-              {
-                "description": "Workflow type that created this job."
-              }
-            ]
+            "type": "string",
+            "enum": [
+              "analyze-structure",
+              "summarize",
+              "generate-contextual-text",
+              "moderate",
+              "generate-chapters",
+              "find-scenes",
+              "edit-captions",
+              "translate-captions",
+              "translate-audio",
+              "ask-questions",
+              "find-key-moments",
+              "generate-engagement-insights",
+              "generate-premium-captions",
+              "find-best-thumbnails"
+            ],
+            "description": "Workflow type that created this job."
           },
           "status": {
             "$ref": "#/components/schemas/JobStatus"
@@ -31409,7 +32224,7 @@
           "output_language_code": {
             "type": "string",
             "minLength": 1,
-            "description": "BCP 47 language code for generated text. Auto-detected from available evidence when omitted."
+            "description": "BCP 47 language code for generated text. Auto-detected from available evidence when omitted. Transcript cues and verbatim quotes remain in their source language."
           },
           "output_steering": {
             "$ref": "#/components/schemas/AnalyzeStructureOutputSteeringV0"
@@ -31605,7 +32420,7 @@
             "items": {
               "$ref": "#/components/schemas/AnalyzeStructureChapterV0"
             },
-            "description": "Generated chapters in timeline order. Always present and empty below the chapter threshold."
+            "description": "Generated chapters in timeline order. Chapters are generated only when the analyzed range is at least 60 seconds long and has at least two coverage segments. Always present, and may be empty even when those conditions are met."
           },
           "scenes": {
             "type": "array",
@@ -31667,7 +32482,7 @@
           "output_language_code": {
             "type": "string",
             "minLength": 1,
-            "description": "BCP 47 language code for generated text. Auto-detected from available evidence when omitted."
+            "description": "BCP 47 language code for generated text. Auto-detected from available evidence when omitted. Transcript cues and verbatim quotes remain in their source language."
           },
           "output_steering": {
             "$ref": "#/components/schemas/AnalyzeStructureOutputSteeringV0"
@@ -32175,6 +32990,11 @@
                 "skipped": {
                   "type": "boolean",
                   "description": "Whether the question was skipped due to irrelevance to the video content."
+                },
+                "timestamp": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Seconds from the start of the asset to the moment that supports the answer. Omitted when the question is skipped or when no single moment supports the answer."
                 }
               },
               "required": [
@@ -32213,7 +33033,8 @@
               "answer": "A close-up showcase of luxury wristwatches arranged on a wooden display.",
               "confidence": 0.86,
               "reasoning": "Visual evidence shows several wristwatches displayed against a wooden backdrop with no other competing subjects.",
-              "skipped": false
+              "skipped": false,
+              "timestamp": 42.5
             }
           ]
         },
@@ -32330,7 +33151,7 @@
                 "$ref": "#/components/schemas/OutputSteeringScopeV0"
               },
               {
-                "description": "Optional execution window in seconds on the original asset timeline. Omit start_time to begin at the asset start and omit end_time to continue through the asset end. Answers are generated only from media within this window, while returned timestamps remain absolute asset timestamps."
+                "description": "Optional execution window in seconds on the original asset timeline. Omit start_time to begin at the asset start and omit end_time to continue through the asset end. Answers are generated only from media within this window, while returned timestamps remain absolute asset timestamps. At least one of start_time and end_time is required, and start_time must be less than end_time. An end_time past the end of the media is clamped to it, and a window that starts at or after the end of the media is rejected."
               }
             ]
           }
@@ -32990,7 +33811,7 @@
                 },
                 "replace": {
                   "type": "string",
-                  "description": "Replacement text to insert when a match is found."
+                  "description": "Replacement text to insert when a match is found. Use an empty string to delete the match."
                 },
                 "case_sensitive": {
                   "type": "boolean",
@@ -33204,7 +34025,7 @@
                 },
                 "replace": {
                   "type": "string",
-                  "description": "Replacement text to insert when a match is found."
+                  "description": "Replacement text to insert when a match is found. Use an empty string to delete the match."
                 },
                 "case_sensitive": {
                   "type": "boolean",
@@ -33307,7 +34128,7 @@
           "find": {
             "type": "string",
             "minLength": 1,
-            "description": "Existing speaker label without the surrounding square brackets."
+            "description": "Existing speaker label without the surrounding square brackets. Must match the label in the track exactly, including case."
           },
           "replace": {
             "type": "string",
@@ -33414,7 +34235,7 @@
           },
           "update_asset_thumbnail": {
             "type": "boolean",
-            "description": "When true, the highest-scoring thumbnail's timestamp is written to the Mux asset's thumbnail_time once the job completes, making that frame the asset's default poster image. The new thumbnail will appear for some clients sooner than others, depending on local cache settings."
+            "description": "When true, the highest-scoring thumbnail's timestamp is written to the Mux asset's thumbnail_time once the job completes, making that frame the asset's default poster image. The new thumbnail will appear for some clients sooner than others, depending on local cache settings. Defaults to false."
           }
         },
         "description": "Parameters for the find-best-thumbnails workflow — the same fields accepted by POST /robots/v0/jobs/find-best-thumbnails, minus engine-supplied fields such as asset_id."
@@ -33618,7 +34439,7 @@
           },
           "update_asset_thumbnail": {
             "type": "boolean",
-            "description": "When true, the highest-scoring thumbnail's timestamp is written to the Mux asset's thumbnail_time once the job completes, making that frame the asset's default poster image. The new thumbnail will appear for some clients sooner than others, depending on local cache settings."
+            "description": "When true, the highest-scoring thumbnail's timestamp is written to the Mux asset's thumbnail_time once the job completes, making that frame the asset's default poster image. The new thumbnail will appear for some clients sooner than others, depending on local cache settings. Defaults to false."
           }
         },
         "required": [
@@ -33692,7 +34513,7 @@
                 "$ref": "#/components/schemas/OutputSteeringScopeV0"
               },
               {
-                "description": "Optional sampling window in seconds on the original asset timeline, normalized inward to whole-millisecond half-open bounds. The range must contain a video frame at the asset frame rate. Omit start_time to begin at the asset start and omit end_time to continue through the asset end. Returned thumbnail timestamps remain absolute asset timestamps."
+                "description": "Optional sampling window in seconds on the original asset timeline, normalized inward to whole-millisecond half-open bounds. The range must contain a video frame at the asset frame rate. Omit start_time to begin at the asset start and omit end_time to continue through the asset end. Returned thumbnail timestamps remain absolute asset timestamps. At least one of start_time and end_time is required, and start_time must be less than end_time. An end_time past the end of the media is clamped to it, and a window that starts at or after the end of the media is rejected."
               }
             ]
           },
@@ -34166,7 +34987,7 @@
                 "$ref": "#/components/schemas/OutputSteeringScopeV0"
               },
               {
-                "description": "Optional execution window in seconds on the original asset timeline. Omit start_time to begin at the asset start and omit end_time to continue through the asset end. Returned moment timestamps remain absolute asset timestamps."
+                "description": "Optional execution window in seconds on the original asset timeline. Omit start_time to begin at the asset start and omit end_time to continue through the asset end. Returned moment timestamps remain absolute asset timestamps. At least one of start_time and end_time is required, and start_time must be less than end_time. An end_time past the end of the media is clamped to it, and a window that starts at or after the end of the media is rejected."
               }
             ]
           },
@@ -34590,7 +35411,7 @@
                 "$ref": "#/components/schemas/OutputSteeringScopeV0"
               },
               {
-                "description": "Optional execution window in seconds on the original asset timeline. The range must contain a video frame at the asset frame rate. Omit start_time to begin at the asset start and omit end_time to continue through the asset end. Returned scene timestamps remain absolute asset timestamps."
+                "description": "Optional execution window in seconds on the original asset timeline. The range must contain a video frame at the asset frame rate. Omit start_time to begin at the asset start and omit end_time to continue through the asset end. Returned scene timestamps remain absolute asset timestamps. At least one of start_time and end_time is required, and start_time must be less than end_time. An end_time past the end of the media is clamped to it, and a window that starts at or after the end of the media is rejected."
               }
             ]
           },
@@ -34615,7 +35436,7 @@
                 "$ref": "#/components/schemas/OutputSteeringBrandTermsV0"
               },
               {
-                "description": "Preferred brand or domain terms to use when supported by source evidence."
+                "description": "Preferred brand or domain terms to use when supported by source evidence. The combined length of all terms must be 240 characters or fewer."
               }
             ]
           },
@@ -35272,7 +36093,8 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/GeneratedTextVariantV0"
-            }
+            },
+            "description": "Generated versions of the complete artifact set, one per requested variant."
           }
         },
         "required": [
@@ -35407,7 +36229,7 @@
             "words": "#/components/schemas/GenerateContextualTextWordMaxLengthV0"
           }
         },
-        "description": "Hard output cap in characters or words. Defaults to the channel's cap. Text aims for about 90% of the cap regardless of the source's length, so set the length you want rather than relying on the default. x is always capped at 280 characters, even with a word cap."
+        "description": "Hard output cap in characters or words. Defaults to the channel's cap. Text aims for about 85% of the cap regardless of the source's length, so set the length you want rather than relying on the default. x is always capped at 280 characters, even with a word cap."
       },
       "GenerateContextualTextOutputSteeringV0": {
         "type": "object",
@@ -35418,7 +36240,7 @@
                 "$ref": "#/components/schemas/OutputSteeringScopeV0"
               },
               {
-                "description": "Optional execution window in seconds on the original asset timeline. Text is grounded only in transcript cues and visual context that overlap this window."
+                "description": "Optional execution window in seconds on the original asset timeline. Text is grounded only in transcript cues and visual context that overlap this window. At least one of start_time and end_time is required, and start_time must be less than end_time. An end_time past the end of the media is clamped to it, and a window that starts at or after the end of the media is rejected."
               }
             ]
           },
@@ -35440,7 +36262,7 @@
                 "$ref": "#/components/schemas/OutputSteeringBrandTermsV0"
               },
               {
-                "description": "Preferred brand or domain terms to use exactly when the source supports them."
+                "description": "Preferred brand or domain terms to use exactly when the source supports them. The combined length of all terms must be 240 characters or fewer."
               }
             ]
           }
@@ -35514,7 +36336,8 @@
           },
           "content": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "Generated text for this artifact."
           }
         },
         "required": [
@@ -35532,7 +36355,8 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/GeneratedTextArtifactV0"
-            }
+            },
+            "description": "Generated deliverables for this variant, one per requested artifact."
           }
         },
         "required": [
@@ -36603,7 +37427,7 @@
                 "$ref": "#/components/schemas/OutputSteeringScopeV0"
               },
               {
-                "description": "Optional execution window in seconds on the original asset timeline. Omit start_time to begin at the asset start and omit end_time to continue through the asset end. Moderation is restricted to media within this window, while returned timestamps remain absolute asset timestamps."
+                "description": "Optional execution window in seconds on the original asset timeline. Omit start_time to begin at the asset start and omit end_time to continue through the asset end. Moderation is restricted to media within this window, while returned timestamps remain absolute asset timestamps. At least one of start_time and end_time is required, and start_time must be less than end_time. An end_time past the end of the media is clamped to it, and a window that starts at or after the end of the media is rejected."
               }
             ]
           }
@@ -36764,7 +37588,7 @@
         },
         "minItems": 1,
         "maxItems": 10,
-        "description": "Preferred brand or domain terms to use when supported by the source content."
+        "description": "Preferred brand or domain terms to use when supported by the source content. The combined length of all terms must be 240 characters or fewer."
       },
       "OutputSteeringScopeV0": {
         "type": "object",
@@ -36780,7 +37604,7 @@
             "description": "End of the execution window in seconds from the beginning of the media. When omitted, the window extends to the end."
           }
         },
-        "description": "Optional media execution window. Results remain timestamped against the original media timeline."
+        "description": "Optional media execution window in seconds on the original asset timeline. At least one of start_time and end_time is required, and start_time must be less than end_time. An end_time past the end of the media is clamped to it, and a window that starts at or after the end of the media is rejected. Results remain timestamped against the original media timeline."
       },
       "OutputSteeringTaxonomyV0": {
         "type": "object",
@@ -37410,7 +38234,7 @@
           },
           "update_asset_meta": {
             "type": "boolean",
-            "description": "When true, the generated title is written to the Mux asset's metadata (asset.meta.title) once the summary completes. Best-effort: a metadata-write failure does not fail the summary."
+            "description": "When true, the generated title is written to the Mux asset's metadata (asset.meta.title) once the summary completes. Defaults to false. Best-effort: a metadata-write failure does not fail the summary. Check outputs.asset_updates.title for the outcome."
           }
         },
         "description": "Parameters for the summarize workflow — the same fields accepted by POST /robots/v0/jobs/summarize, minus engine-supplied fields such as asset_id."
@@ -37614,7 +38438,7 @@
           },
           "update_asset_meta": {
             "type": "boolean",
-            "description": "When true, the generated title is written to the Mux asset's metadata (asset.meta.title) once the summary completes. Best-effort: a metadata-write failure does not fail the summary."
+            "description": "When true, the generated title is written to the Mux asset's metadata (asset.meta.title) once the summary completes. Defaults to false. Best-effort: a metadata-write failure does not fail the summary. Check outputs.asset_updates.title for the outcome."
           }
         },
         "required": [
@@ -37659,7 +38483,7 @@
                 "$ref": "#/components/schemas/OutputSteeringScopeV0"
               },
               {
-                "description": "Optional execution window in seconds on the original asset timeline. Omit start_time to begin at the asset start and omit end_time to continue through the asset end. The summary and tags are generated only from media within this window."
+                "description": "Optional execution window in seconds on the original asset timeline. Omit start_time to begin at the asset start and omit end_time to continue through the asset end. The summary and tags are generated only from media within this window. At least one of start_time and end_time is required, and start_time must be less than end_time. An end_time past the end of the media is clamped to it, and a window that starts at or after the end of the media is rejected."
               }
             ]
           },
@@ -37864,7 +38688,7 @@
           "upload_to_mux": {
             "type": "boolean",
             "default": true,
-            "description": "Whether to automatically upload the translated audio track to the Mux asset. Defaults to true. Must be false for audio-only assets; the job returns downloadable audio instead."
+            "description": "Whether to automatically upload the translated audio track to the Mux asset. Defaults to true. Must be false for audio-only assets, clips, and assets created from live streams, because Mux cannot add audio tracks to them; the job then returns downloadable audio instead. To keep a clip's dub on Mux, dub its source asset."
           },
           "replace_existing_tracks": {
             "$ref": "#/components/schemas/TranslateAudioReplaceExistingTracksV0"
@@ -38037,7 +38861,7 @@
           "upload_to_mux": {
             "type": "boolean",
             "default": true,
-            "description": "Whether to automatically upload the translated audio track to the Mux asset. Defaults to true. Must be false for audio-only assets; the job returns downloadable audio instead."
+            "description": "Whether to automatically upload the translated audio track to the Mux asset. Defaults to true. Must be false for audio-only assets, clips, and assets created from live streams, because Mux cannot add audio tracks to them; the job then returns downloadable audio instead. To keep a clip's dub on Mux, dub its source asset."
           },
           "replace_existing_tracks": {
             "$ref": "#/components/schemas/TranslateAudioReplaceExistingTracksV0"
