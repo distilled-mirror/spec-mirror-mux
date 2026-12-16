@@ -26929,6 +26929,37 @@
         ],
         "title": "DirectiveNodeFailed"
       },
+      "DirectiveNodeSkipped": {
+        "type": "object",
+        "properties": {
+          "reference_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Declared binding reference_id from directive.bindings[]."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "skipped"
+            ],
+            "x-stainless-const": true
+          },
+          "workflow": {
+            "$ref": "#/components/schemas/WorkflowName"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Human-readable diagnostic explaining why the binding didn't need to run, e.g. the asset already has its output."
+          }
+        },
+        "required": [
+          "reference_id",
+          "status",
+          "workflow",
+          "reason"
+        ],
+        "title": "DirectiveNodeSkipped"
+      },
       "DirectiveNodeState": {
         "oneOf": [
           {
@@ -26942,6 +26973,9 @@
           },
           {
             "$ref": "#/components/schemas/DirectiveNodeWaitingForSourceBindings"
+          },
+          {
+            "$ref": "#/components/schemas/DirectiveNodeSkipped"
           }
         ],
         "discriminator": {
@@ -26950,7 +26984,8 @@
             "dispatched": "#/components/schemas/DirectiveNodeDispatched",
             "failed": "#/components/schemas/DirectiveNodeFailed",
             "waiting_for_resources": "#/components/schemas/DirectiveNodeWaitingForResources",
-            "waiting_for_source_bindings": "#/components/schemas/DirectiveNodeWaitingForSourceBindings"
+            "waiting_for_source_bindings": "#/components/schemas/DirectiveNodeWaitingForSourceBindings",
+            "skipped": "#/components/schemas/DirectiveNodeSkipped"
           }
         }
       },
@@ -26960,7 +26995,7 @@
           "$ref": "#/components/schemas/DirectiveNodeState"
         },
         "maxItems": 150,
-        "description": "Per-binding state in configuration order. Failed nodes retain their reason diagnostic."
+        "description": "Per-binding state in configuration order. Failed and skipped nodes carry a reason."
       },
       "DirectiveNodeWaitingForResources": {
         "type": "object",
@@ -37447,6 +37482,9 @@
           },
           {
             "$ref": "#/components/schemas/NodeStateWaitingForSourceWorkflowV0"
+          },
+          {
+            "$ref": "#/components/schemas/NodeStateSkippedV0"
           }
         ],
         "discriminator": {
@@ -37455,7 +37493,8 @@
             "dispatched": "#/components/schemas/NodeStateDispatchedV0",
             "failed": "#/components/schemas/NodeStateFailedV0",
             "waiting_for_resources": "#/components/schemas/NodeStateWaitingForResourcesV0",
-            "waiting_for_source_workflow": "#/components/schemas/NodeStateWaitingForSourceWorkflowV0"
+            "waiting_for_source_workflow": "#/components/schemas/NodeStateWaitingForSourceWorkflowV0",
+            "skipped": "#/components/schemas/NodeStateSkippedV0"
           }
         },
         "description": "The state of one workflow binding within a directive run."
@@ -37517,6 +37556,37 @@
           "reason"
         ],
         "title": "NodeStateFailed"
+      },
+      "NodeStateSkippedV0": {
+        "type": "object",
+        "properties": {
+          "reference_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Declared binding id from `directive.workflows[]`."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "skipped"
+            ],
+            "x-stainless-const": true
+          },
+          "workflow_name": {
+            "$ref": "#/components/schemas/WorkflowNameV0"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Human-readable diagnostic explaining why the binding didn't need to run, e.g. the asset already has its output."
+          }
+        },
+        "required": [
+          "reference_id",
+          "status",
+          "workflow_name",
+          "reason"
+        ],
+        "title": "NodeStateSkipped"
       },
       "NodeStateWaitingForResourcesV0": {
         "type": "object",
